@@ -1,3 +1,5 @@
+import java.util.Scanner;
+
 public class Test14 {
 //    1. 1번 플레이어와 2번 플레이어가 숫자를 각각 총 2번씩 입력할 수 있게 한다.
 //   2. 그 점수에 가장 빨리 맞출 수 있는 사람이 승리하게 하시오.
@@ -165,8 +167,535 @@ public class Test14 {
 //    규민님이 입력할 번호 : 1120
 //    정답입니다!! 완벽하십니다!! 멋지세요!!
 //    규민님 승리!!
+    static Scanner sc = new Scanner(System.in);
+    static int answer;
+    static int turn = 1;
+    // 최근 5턴 기록
+    static int[] player1History = new int[5];
+    static int[] player2History = new int[5];
 
+    static int historyIndex = 0;
+    static int historySize = 0;
+
+    // 다음 자기 턴에 힌트를 받을지
+    static boolean player1Hint = false;
+    static boolean player2Hint = false;
+
+    // 힌트 금지 턴
+    static int player1Penalty = 0;
+    static int player2Penalty = 0;
+
+    // 게임 종료 여부
+    static boolean gameOver = false;
     public static void main(String[] args) {
 
+
+        System.out.println("지금부터 게임을 진행합니다.");
+        System.out.println();
+
+        answer = inputNumbers();
+
+        System.out.println();
+        System.out.println("번호 저장 완료.");
+        System.out.println();
+        System.out.println("입력된 숫자가 모두 더해졌습니다.");
+        System.out.println("최대한 빠르게 정답을 맞춰주세요.");
+
+        sc.nextLine();
+
+
+        System.out.println();
+
+        System.out.print("1번 플레이어 이름 입력 : ");
+        String player1 = sc.nextLine();
+
+        System.out.print("2번 플레이어 이름 입력 : ");
+        String player2 = sc.nextLine();
+
+        System.out.println();
+        System.out.println(
+                player1 + "님, "
+                        + player2 + "님 반갑습니다."
+        );
+
+        System.out.println(player1 + "님부터 시작합니다.");
+
+
+        while (gameOver == false) {
+
+            System.out.println();
+            System.out.println(
+                    "========== " + turn + "턴 =========="
+            );
+
+
+
+            int player1Num = playPlayer(player1, 1);
+
+            if (gameOver == true) {
+                break;
+            }
+
+
+
+            int player2Num = playPlayer(player2, 2);
+
+            if (gameOver == true) {
+                break;
+            }
+
+
+
+            player1History[historyIndex] = player1Num;
+            player2History[historyIndex] = player2Num;
+
+            historyIndex++;
+
+            if (historySize < 5) {
+                historySize++;
+            }
+
+            if (historyIndex == 5) {
+                historyIndex = 0;
+            }
+
+
+
+            if (turn % 8 == 0) {
+                digitSumHint();
+            }
+
+
+
+            if (turn % 10 == 0) {
+                digitCountHint();
+            }
+
+            turn++;
+        }
+
+
+        System.out.println();
+        System.out.println("============================");
+        System.out.println("게임이 종료되었습니다.");
+        System.out.println("============================");
+
+        sc.close();
+    }
+
+
+
+    public static int inputNumbers() {
+
+        int total = 0;
+
+        for (int i = 1; i <= 4; i++) {
+
+            System.out.print(
+                    i + "번째 번호 입력 : "
+            );
+
+            total = total + sc.nextInt();
+        }
+
+        return total;
+    }
+
+
+
+    public static int playPlayer(String player, int playerNumber) {
+
+        System.out.println();
+        System.out.println("[" + player + "님의 차례]");
+
+        boolean needHint;
+
+        int penalty;
+
+
+        if (playerNumber == 1) {
+
+            needHint = player1Hint;
+            penalty = player1Penalty;
+
+        } else {
+
+            needHint = player2Hint;
+            penalty = player2Penalty;
+
+        }
+
+
+        boolean hintBlocked = false;
+
+        if (penalty > 0) {
+
+            hintBlocked = true;
+
+            System.out.println("힌트 패널티가 적용 중입니다.");
+
+            System.out.println("남은 패널티 : " + penalty + "턴");
+
+            penalty--;
+
+
+            if (playerNumber == 1) {
+
+                player1Penalty = penalty;
+
+            } else {
+
+                player2Penalty = penalty;
+            }
+        }
+
+
+        boolean gotHint = false;
+
+        int hintCount = 0;
+
+        boolean recentAnswerFound = false;
+
+
+        if (needHint == true) {
+
+            if (playerNumber == 1) {
+
+                player1Hint = false;
+
+            } else {
+
+                player2Hint = false;
+            }
+
+
+            if (hintBlocked == true) {
+
+                System.out.println();
+                System.out.println("힌트를 받을 차례지만");
+
+                System.out.println("패널티 때문에 이번 턴에는");
+
+                System.out.println("힌트를 받을 수 없습니다.");
+
+            } else {
+                gotHint = true;
+
+                hintCount = divisorHint();
+
+                recentAnswerFound = recentFiveHint();
+            }
+        }
+
+
+        System.out.println();
+
+        System.out.print(player + "님이 입력할 번호 : ");
+
+        int playerNum = sc.nextInt();
+
+
+        if (playerNum == answer) {
+
+            boolean special = false;
+
+            if (turn % 5 == 0) {
+                answer = answer + 1200;
+                special = true;
+            }
+
+            if (turn % 7 == 0) {
+
+                answer = answer - 560;
+
+                special = true;
+            }
+
+
+            if (special == true) {
+                if (playerNumber == 1) {
+
+                    player1Hint = true;
+                } else {
+
+                    player2Hint = true;
+                }
+
+            } else {
+                System.out.println("정답입니다!!");
+                System.out.println("완벽하십니다!! 멋지세요!!");
+
+                System.out.println(
+                        player + "님 승리!!"
+                );
+
+                gameOver = true;
+
+                return playerNum;
+            }
+
+        } else {
+                if (playerNum < answer) {
+                    System.out.println( player + "님이 입력하신 숫자가 " + "답보다 더 작습니다.");
+                } else {
+                System.out.println( player + "님이 입력하신 숫자가 " + "답보다 더 큽니다.");
+                }
+            }
+
+
+        if (gotHint == true && playerNum != answer) {
+
+            System.out.println();
+            System.out.println("===== 힌트 3 =====");
+
+
+
+            if (hintCount == 1) {
+
+                answer = answer + 100;
+
+                System.out.println("힌트1이 1개이므로 정답 +100");
+
+            } else if (hintCount == 3) {
+
+                answer = answer + 360;
+
+                System.out.println("힌트1이 3개이므로 정답 +360");
+
+            } else if (hintCount == 5) {
+
+                answer = answer + 1700;
+
+                System.out.println("힌트1이 5개이므로 정답 +1700");
+
+            } else {
+
+                System.out.println("힌트3에 의한 정답 변경이 없습니다.");
+            }
+
+
+            int newPenalty = 3;
+
+
+            // 힌트1 결과 3개 미만
+            if (hintCount < 3) {
+
+                newPenalty = newPenalty + 1;
+            }
+
+
+            // 최근 5턴 중 정답 존재
+            if (recentAnswerFound == true) {
+
+                newPenalty = newPenalty + 3;
+            }
+
+
+            // 힌트3 적용 후 정답
+            if (answer >= 2000) {
+
+                newPenalty = newPenalty + 7;
+
+            } else {
+
+                newPenalty = newPenalty - 9;
+            }
+
+
+            // 음수 방지
+            if (newPenalty < 0) {
+
+                newPenalty = 0;
+            }
+
+
+            // 플레이어에게 패널티 저장
+            if (playerNumber == 1) {
+
+                player1Penalty = newPenalty;
+
+            } else {
+
+                player2Penalty = newPenalty;
+            }
+
+
+            System.out.println();
+            System.out.println("===== 힌트 4 =====");
+
+            System.out.println(
+                    player
+                            + "님은 앞으로 "
+                            + newPenalty
+                            + "턴 동안 힌트를 받을 수 없습니다."
+            );
+        }
+
+
+        return playerNum;
+    }
+
+
+    // =====================================================
+    // 규칙 2 - 힌트 1
+    // 20 이상의 약수를 최대 5개
+    // =====================================================
+
+    public static int divisorHint() {
+
+        System.out.println();
+        System.out.println("===== 힌트 1 =====");
+
+        int hintCount = 0;
+
+        int tempAnswer = Math.abs(answer);
+
+
+        for (int i = 20; i <= tempAnswer; i++) {
+
+            if (tempAnswer % i == 0) {
+
+                System.out.println(
+                        "정답이 "
+                                + i
+                                + "의 배수입니다."
+                );
+
+                hintCount++;
+
+
+                if (hintCount == 5) {
+                    break;
+                }
+            }
+        }
+
+
+        System.out.println(
+                "더 이상 일치하는 배수가 없습니다."
+        );
+
+
+        return hintCount;
+    }
+
+
+    // =====================================================
+    // 규칙 2 - 힌트 2
+    // 최근 5턴에서 현재 정답 찾기
+    // =====================================================
+
+    public static boolean recentFiveHint() {
+
+        System.out.println();
+        System.out.println("===== 힌트 2 =====");
+
+        boolean found = false;
+
+
+        for (int i = 0; i < historySize; i++) {
+
+            if (player1History[i] == answer
+                    || player2History[i] == answer) {
+
+                found = true;
+
+                break;
+            }
+        }
+
+
+        if (found == true) {
+
+            System.out.println(
+                    "이전 최근 5턴 중에서 정답이 존재합니다."
+            );
+
+        } else {
+
+            System.out.println(
+                    "이전 최근 5턴 중에서 정답이 존재하지 않습니다."
+            );
+        }
+
+
+        return found;
+    }
+
+
+    // =====================================================
+    // 규칙 3
+    // 8의 배수 턴
+    // 정답 자리 숫자 합
+    // =====================================================
+
+    public static void digitSumHint() {
+
+        int temp = Math.abs(answer);
+
+        int sum = 0;
+
+
+        while (temp > 0) {
+
+            sum = sum + (temp % 10);
+
+            temp = temp / 10;
+        }
+
+
+        System.out.println();
+        System.out.println("============================");
+        System.out.println("규칙 3 힌트");
+
+        System.out.println(
+                "현재 정답의 각 자리 숫자의 합은 "
+                        + sum
+                        + "입니다."
+        );
+
+        System.out.println("============================");
+    }
+
+
+    // =====================================================
+    // 규칙 4
+    // 10의 배수 턴
+    // 정답 자리수
+    // =====================================================
+
+    public static void digitCountHint() {
+
+        int temp = Math.abs(answer);
+
+        int digit = 0;
+
+
+        if (temp == 0) {
+
+            digit = 1;
+
+        } else {
+
+            while (temp > 0) {
+
+                digit++;
+
+                temp = temp / 10;
+            }
+        }
+
+
+        System.out.println();
+        System.out.println("============================");
+        System.out.println("규칙 4 힌트");
+
+        System.out.println(
+                "현재 정답은 "
+                        + digit
+                        + "자리 수입니다."
+        );
+
+        System.out.println("============================");
     }
 }
